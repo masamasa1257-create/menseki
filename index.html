@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="面積計算">
+<meta name="application-name" content="面積計算">
+<meta name="theme-color" content="#F5A800">
+<title>面積計算(三斜・台形・三辺・座標)</title>
+<style>
+  :root{
+    --cover:#F5A800; --cover-dark:#8A5E00; --ink:#14212E; --paper:#FFFFFF;
+    --grid:#C9D2CC; --cut:#D93A2B; --fill:#1D6FE0; --ok:#1E7A46; --faint:#66707E;
+    --strip:#14212E;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#E9E5DA; color:var(--ink); font-size:16px;
+    font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',sans-serif;}
+  .mono{font-family:ui-monospace,'SF Mono','Cascadia Mono',Consolas,monospace; font-variant-numeric:tabular-nums;}
+  header{background:var(--cover); border-bottom:5px solid var(--cover-dark); padding:16px 14px 14px;}
+  .wrap{max-width:760px; margin:0 auto;}
+  .eyebrow{font-size:11px; letter-spacing:.35em; color:#5C3D00; font-weight:700;}
+  h1{margin:2px 0 10px; font-size:22px; font-weight:800; color:#2E2000;}
+  main{max-width:760px; margin:0 auto; padding:14px 10px 120px;}
+
+  .totalbar{position:sticky; top:0; z-index:5; background:var(--strip); color:#fff;
+    display:flex; align-items:baseline; justify-content:center; gap:10px;
+    padding:9px 14px; box-shadow:0 2px 8px rgba(0,0,0,.25);}
+  .totalbar .k{font-size:13px; font-weight:700; color:#9FB0C3; letter-spacing:.05em;}
+  .totalbar .v{font-size:26px; font-weight:800; color:#FFD35C;}
+  .totalbar .u{font-size:13px; color:#9FB0C3;}
+
+  .tabs{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:14px;}
+  .tabs button{padding:12px 0; border-radius:10px; font-weight:800; font-size:14px;
+    border:2px solid var(--ink); background:#fff; color:var(--ink);}
+  .tabs button.on{background:var(--strip); color:#FFD35C; border-color:var(--strip);}
+
+  .card{background:var(--paper); border:1px solid var(--grid); border-left:8px solid var(--grid);
+    border-radius:12px; padding:14px; margin-top:12px; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .cardhead{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;}
+  .cardhead .left{display:flex; align-items:center; gap:9px;}
+  .num{font-size:14px; font-weight:700; color:var(--faint);}
+  label.lbl{display:block; font-size:12px; font-weight:800; letter-spacing:.06em;
+    color:#4A5462; margin-bottom:4px;}
+  input{width:100%; font-size:19px; padding:11px 10px; border:1.5px solid var(--grid);
+    border-radius:8px; color:var(--ink); background:#fff; outline:none;
+    font-family:ui-monospace,'SF Mono',Consolas,monospace; font-variant-numeric:tabular-nums;}
+  input:focus{border-color:var(--cover-dark); background:#FFFDF4;}
+  input.title-in{background:#FFF6DB; border:1.5px solid var(--cover-dark); font-size:15px; font-family:inherit; padding:9px 10px;}
+  .g2{display:grid; grid-template-columns:1fr 1fr; gap:9px;}
+  .g3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px;}
+  .ptrow{display:grid; grid-template-columns:.6fr 1fr 1fr 30px; gap:8px; align-items:end; margin-top:8px;}
+  .ptrow:first-of-type{margin-top:0;}
+
+  .result{margin-top:10px; background:var(--strip); border-radius:8px;
+    padding:9px 12px; display:flex; flex-wrap:wrap; gap:6px 20px; align-items:baseline;}
+  .rkey{font-size:12px; font-weight:800; color:#9FB0C3; letter-spacing:.05em;}
+  .rval{font-size:26px; font-weight:800; color:#fff;}
+  .rsub{font-size:13px; color:#9FB0C3;}
+  .subtotal{margin-top:12px; background:#FFF6DB; border:1.5px solid var(--cover-dark); border-radius:10px;
+    padding:11px 14px; display:flex; align-items:baseline; gap:9px; flex-wrap:wrap;}
+  .subtotal .rkey{color:#7A5800;}
+  .subtotal .stv{font-size:28px; font-weight:800; color:#2E2000;}
+
+  button{cursor:pointer; font-family:inherit;}
+  .xbtn{border:none; background:transparent; color:var(--faint); font-size:20px; padding:8px 2px;}
+  .delbtn{border:1px solid var(--grid); background:#fff; border-radius:8px;
+    color:var(--faint); font-size:13px; font-weight:700; padding:6px 11px;}
+  .addbtn{margin-top:12px; width:100%; padding:14px 0; border-radius:11px; border:none;
+    background:var(--strip); color:#FFD35C; font-weight:800; font-size:15px;}
+  .addpt{margin-top:10px; width:100%; padding:10px 0; border-radius:9px; border:1.5px dashed var(--ink);
+    background:transparent; color:var(--ink); font-weight:800; font-size:14px;}
+  .copybtn{margin-top:16px; width:100%; padding:15px 0; border-radius:11px; border:2.5px solid var(--cover-dark);
+    background:var(--cover); color:#2E2000; font-weight:800; font-size:16px;}
+  .sharebtn{margin-top:10px; width:100%; padding:14px 0; border-radius:11px; border:2px solid var(--ink);
+    background:#fff; color:var(--ink); font-weight:800; font-size:15px;}
+  .resetbtn{margin-top:10px; width:100%; padding:11px 0; border-radius:11px; border:1.5px solid var(--faint);
+    background:transparent; color:var(--faint); font-weight:700; font-size:13px;}
+  .note{margin-top:12px; font-size:12px; color:var(--faint); line-height:1.8;}
+  .hint{font-size:12px; color:var(--faint); margin-top:8px; line-height:1.6;}
+  .warn{color:var(--cut); font-weight:700;}
+  textarea#fallback{width:100%; height:140px; margin-top:8px; font-size:12px; display:none;
+    font-family:ui-monospace,Consolas,monospace;}
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff;
+    padding:12px 20px; border-radius:999px; font-size:15px; font-weight:700; opacity:0; transition:opacity .25s; pointer-events:none; z-index:9;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow mono">AREA BOOK</div>
+    <h1>面積計算</h1>
+    <input id="title" class="title-in" placeholder="工事名・箇所名(例:0271 法面整形 A工区)">
+  </div>
+</header>
+
+<div class="totalbar">
+  <span class="k">総合計</span>
+  <span id="grandTotal" class="v mono">0.000</span>
+  <span class="u">m²</span>
+</div>
+
+<main>
+  <div class="tabs">
+    <button id="tab-sanja" onclick="setTab('sanja')">三斜</button>
+    <button id="tab-shikaku" onclick="setTab('shikaku')">四角</button>
+    <button id="tab-daikei" onclick="setTab('daikei')">台形</button>
+    <button id="tab-heron" onclick="setTab('heron')">三辺</button>
+    <button id="tab-zahyo" onclick="setTab('zahyo')">座標</button>
+  </div>
+
+  <div id="panel"></div>
+
+  <div class="subtotal">
+    <span class="rkey" id="stLabel">三斜の小計</span>
+    <span id="subTotal" class="mono stv">0.000</span>
+    <span class="rkey" style="font-weight:400;">m²</span>
+    <span id="subTsubo" class="rkey" style="font-weight:400;"></span>
+  </div>
+
+  <button class="copybtn" onclick="copyTable()">結果をコピー(Excel貼り付け用)</button>
+  <button class="sharebtn" onclick="shareCSV()">メール・LINEで送る(Excelファイル)</button>
+  <textarea id="fallback" readonly></textarea>
+  <button class="resetbtn" onclick="resetAll()">全部消して新しいページにする</button>
+
+  <p class="note">
+    三斜:底辺×高さ÷2/四角:縦×横/台形:(上底+下底)×高さ÷2/三辺:ヘロンの公式/座標:X・Y座標から自動計算(3点以上・測る順に入力)。
+    タブごとの小計と、全部を足した総合計(上の黒帯)が出ます。( )内は坪換算。入力内容はこの端末に自動保存されます。
+  </p>
+</main>
+
+<div id="toast" class="toast">コピーしました ✓</div>
+
+<script>
+"use strict";
+const KEY = "menseki-v1";
+let idSeq = 1;
+const nid = ()=>idSeq++;
+
+function defState(){
+  return {
+    title:"", tab:"sanja",
+    sanja:[{id:nid(), a:"", h:""}],
+    shikaku:[{id:nid(), a:"", b:""}],
+    daikei:[{id:nid(), a:"", b:"", h:""}],
+    heron:[{id:nid(), a:"", b:"", c:""}],
+    zahyo:[{id:nid(), pts:[{id:nid(),x:"",y:""},{id:nid(),x:"",y:""},{id:nid(),x:"",y:""}]}]
+  };
+}
+
+const METHODS = ["sanja","shikaku","daikei","heron","zahyo"];
+
+let state = load() || defState();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return null;
+    const s = JSON.parse(raw);
+    let max = 0;
+    METHODS.forEach(k=>{
+      (s[k]||[]).forEach(r=>{
+        max = Math.max(max, r.id||0);
+        (r.pts||[]).forEach(p=>{ max = Math.max(max, p.id||0); });
+      });
+    });
+    idSeq = max + 1;
+    if(!s.shikaku) s.shikaku = [{id:nid(), a:"", b:""}];
+    return s;
+  }catch(e){ return null; }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+
+function parseNum(s){
+  if(s===""||s===null||s===undefined) return null;
+  const n = parseFloat(String(s).replace(/[０-９.]/g, ch => ch==="."?".":String.fromCharCode(ch.charCodeAt(0)-0xFEE0)));
+  return isNaN(n) ? null : n;
+}
+function fmt(v){ return (v===null||v===undefined||isNaN(v)) ? "—" : v.toFixed(3); }
+function tsubo(v){ return (v*0.3025).toFixed(2); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+
+// ---------- 計算 ----------
+function areaSanja(r){
+  const a=parseNum(r.a), h=parseNum(r.h);
+  return (a!==null&&h!==null&&a>0&&h>0) ? a*h/2 : null;
+}
+function areaShikaku(r){
+  const a=parseNum(r.a), b=parseNum(r.b);
+  return (a!==null&&b!==null&&a>0&&b>0) ? a*b : null;
+}
+function areaDaikei(r){
+  const a=parseNum(r.a), b=parseNum(r.b), h=parseNum(r.h);
+  return (a!==null&&b!==null&&h!==null&&a>=0&&b>=0&&h>0) ? (a+b)*h/2 : null;
+}
+function areaHeron(r){
+  const a=parseNum(r.a), b=parseNum(r.b), c=parseNum(r.c);
+  if(a===null||b===null||c===null||a<=0||b<=0||c<=0) return null;
+  if(a+b<=c || b+c<=a || c+a<=b) return "NG"; // 三角形にならない
+  const s=(a+b+c)/2;
+  return Math.sqrt(s*(s-a)*(s-b)*(s-c));
+}
+function areaZahyo(r){
+  const pts = r.pts.map(p=>({x:parseNum(p.x), y:parseNum(p.y)}))
+                   .filter(p=>p.x!==null&&p.y!==null);
+  if(pts.length<3) return null;
+  let s=0;
+  for(let i=0;i<pts.length;i++){
+    const p=pts[i], q=pts[(i+1)%pts.length];
+    s += p.x*q.y - q.x*p.y;
+  }
+  return Math.abs(s)/2;
+}
+function rowArea(method,r){
+  if(method==="sanja") return areaSanja(r);
+  if(method==="shikaku") return areaShikaku(r);
+  if(method==="daikei") return areaDaikei(r);
+  if(method==="heron") return areaHeron(r);
+  return areaZahyo(r);
+}
+function methodTotal(method){
+  let t=0;
+  state[method].forEach(r=>{
+    const a=rowArea(method,r);
+    if(typeof a==="number") t+=a;
+  });
+  return t;
+}
+function grandTotal(){
+  return METHODS.reduce((t,m)=>t+methodTotal(m),0);
+}
+
+// ---------- 表示更新 ----------
+const NAMES = {sanja:"三斜", shikaku:"四角", daikei:"台形", heron:"三辺", zahyo:"座標"};
+
+function recalc(){
+  const m = state.tab;
+  state[m].forEach(r=>{
+    const el = document.querySelector('[data-area="'+r.id+'"]');
+    if(!el) return;
+    const a = rowArea(m,r);
+    if(a==="NG"){
+      el.innerHTML = '<span class="warn" style="font-size:16px;">三角形になりません</span>';
+    }else{
+      el.innerHTML = '<span class="mono rval">'+fmt(a)+'</span>'+
+        (typeof a==="number" ? ' <span class="rsub">m² ('+tsubo(a)+'坪)</span>' : ' <span class="rsub">m²</span>');
+    }
+  });
+  const st = methodTotal(m);
+  document.getElementById("stLabel").textContent = NAMES[m]+"の小計";
+  document.getElementById("subTotal").textContent = st.toFixed(3);
+  document.getElementById("subTsubo").textContent = st>0 ? "("+tsubo(st)+"坪)" : "";
+  document.getElementById("grandTotal").textContent = grandTotal().toFixed(3);
+}
+
+function buildPanel(){
+  METHODS.forEach(k=>{
+    document.getElementById("tab-"+k).className = (state.tab===k) ? "on" : "";
+  });
+  const box = document.getElementById("panel");
+  box.innerHTML = "";
+  const m = state.tab;
+  state[m].forEach((r,i)=>{
+    const sec = document.createElement("section");
+    sec.className = "card";
+    const head =
+      '<div class="cardhead"><div class="left">'+
+      '<span class="num mono">'+String(i+1).padStart(2,"0")+'</span>'+
+      '<span class="num">'+NAMES[m]+'</span>'+
+      '</div><button class="delbtn" onclick="removeRow(\''+m+'\','+r.id+')">削除</button></div>';
+    let body = "";
+    if(m==="sanja"){
+      body =
+        '<div class="g2">'+
+        '<div><label class="lbl">底辺 (m)</label><input inputmode="decimal" value="'+esc(r.a)+'" placeholder="12.500" data-m="'+m+'" data-row="'+r.id+'" data-f="a"></div>'+
+        '<div><label class="lbl">高さ (m)</label><input inputmode="decimal" value="'+esc(r.h)+'" placeholder="4.800" data-m="'+m+'" data-row="'+r.id+'" data-f="h"></div>'+
+        '</div>';
+    }else if(m==="shikaku"){
+      body =
+        '<div class="g2">'+
+        '<div><label class="lbl">縦 (m)</label><input inputmode="decimal" value="'+esc(r.a)+'" placeholder="8.000" data-m="'+m+'" data-row="'+r.id+'" data-f="a"></div>'+
+        '<div><label class="lbl">横 (m)</label><input inputmode="decimal" value="'+esc(r.b)+'" placeholder="12.500" data-m="'+m+'" data-row="'+r.id+'" data-f="b"></div>'+
+        '</div>';
+    }else if(m==="daikei"){
+      body =
+        '<div class="g3">'+
+        '<div><label class="lbl">上底 (m)</label><input inputmode="decimal" value="'+esc(r.a)+'" placeholder="3.200" data-m="'+m+'" data-row="'+r.id+'" data-f="a"></div>'+
+        '<div><label class="lbl">下底 (m)</label><input inputmode="decimal" value="'+esc(r.b)+'" placeholder="5.600" data-m="'+m+'" data-row="'+r.id+'" data-f="b"></div>'+
+        '<div><label class="lbl">高さ (m)</label><input inputmode="decimal" value="'+esc(r.h)+'" placeholder="4.000" data-m="'+m+'" data-row="'+r.id+'" data-f="h"></div>'+
+        '</div>';
+    }else if(m==="heron"){
+      body =
+        '<div class="g3">'+
+        '<div><label class="lbl">辺a (m)</label><input inputmode="decimal" value="'+esc(r.a)+'" placeholder="5.000" data-m="'+m+'" data-row="'+r.id+'" data-f="a"></div>'+
+        '<div><label class="lbl">辺b (m)</label><input inputmode="decimal" value="'+esc(r.b)+'" placeholder="6.000" data-m="'+m+'" data-row="'+r.id+'" data-f="b"></div>'+
+        '<div><label class="lbl">辺c (m)</label><input inputmode="decimal" value="'+esc(r.c)+'" placeholder="7.000" data-m="'+m+'" data-row="'+r.id+'" data-f="c"></div>'+
+        '</div>';
+    }else{
+      body = r.pts.map((p,j)=>
+        '<div class="ptrow">'+
+        '<div><label class="lbl">点</label><div class="mono" style="font-size:18px;font-weight:800;padding:11px 0;">'+(j+1)+'</div></div>'+
+        '<div><label class="lbl">X (m)</label><input inputmode="decimal" value="'+esc(p.x)+'" placeholder="0.000" data-m="zahyo" data-row="'+r.id+'" data-pt="'+p.id+'" data-f="x"></div>'+
+        '<div><label class="lbl">Y (m)</label><input inputmode="decimal" value="'+esc(p.y)+'" placeholder="0.000" data-m="zahyo" data-row="'+r.id+'" data-pt="'+p.id+'" data-f="y"></div>'+
+        (r.pts.length>3
+          ? '<button class="xbtn" onclick="removePt('+r.id+','+p.id+')">×</button>'
+          : '<span></span>')+
+        '</div>'
+      ).join("");
+      body += '<button class="addpt" onclick="addPt('+r.id+')">+ 点を追加</button>'+
+        '<p class="hint">測点を測る順(時計回りか反時計回り)に入力してください。最後の点と1点目は自動でつながります。</p>';
+    }
+    sec.innerHTML = head + body +
+      '<div class="result"><span class="rkey">面積</span><span data-area="'+r.id+'"><span class="mono rval">—</span></span></div>';
+    box.appendChild(sec);
+  });
+  const add = document.createElement("button");
+  add.className = "addbtn";
+  add.textContent = (m==="zahyo") ? "+ 区画を追加" : "+ "+NAMES[m]+"を追加";
+  add.onclick = ()=>addRow(m);
+  box.appendChild(add);
+  recalc();
+}
+
+function setTab(m){ state.tab=m; save(); buildPanel(); }
+
+document.addEventListener("input", e=>{
+  const t = e.target;
+  if(!(t instanceof HTMLInputElement)) return;
+  if(t.id==="title"){ state.title=t.value; save(); return; }
+  const m = t.dataset.m;
+  if(!m) return;
+  const row = state[m].find(r=>r.id==t.dataset.row);
+  if(!row) return;
+  if(t.dataset.pt){
+    const p = row.pts.find(x=>x.id==t.dataset.pt);
+    if(p) p[t.dataset.f] = t.value;
+  }else{
+    row[t.dataset.f] = t.value;
+  }
+  save(); recalc();
+});
+
+function addRow(m){
+  if(m==="sanja") state.sanja.push({id:nid(), a:"", h:""});
+  else if(m==="shikaku") state.shikaku.push({id:nid(), a:"", b:""});
+  else if(m==="daikei") state.daikei.push({id:nid(), a:"", b:"", h:""});
+  else if(m==="heron") state.heron.push({id:nid(), a:"", b:"", c:""});
+  else state.zahyo.push({id:nid(), pts:[{id:nid(),x:"",y:""},{id:nid(),x:"",y:""},{id:nid(),x:"",y:""}]});
+  save(); buildPanel();
+}
+function removeRow(m,id){
+  state[m] = state[m].filter(r=>r.id!==id);
+  if(state[m].length===0) addRow(m); else { save(); buildPanel(); }
+}
+function addPt(rowId){
+  const r = state.zahyo.find(x=>x.id===rowId);
+  if(r){ r.pts.push({id:nid(),x:"",y:""}); save(); buildPanel(); }
+}
+function removePt(rowId, ptId){
+  const r = state.zahyo.find(x=>x.id===rowId);
+  if(r && r.pts.length>3){ r.pts = r.pts.filter(p=>p.id!==ptId); save(); buildPanel(); }
+}
+function resetAll(){
+  if(!confirm("入力内容をすべて消去します。よろしいですか?")) return;
+  state = defState();
+  save();
+  document.getElementById("title").value = "";
+  buildPanel();
+}
+
+// ---------- 出力 ----------
+function outRows(){
+  const R = [];
+  R.push(["区分","No.","入力値","面積(m²)","坪"]);
+  const push = (name, i, dims, a)=>{
+    R.push([name, i, dims, (typeof a==="number")?a.toFixed(3):"", (typeof a==="number")?tsubo(a):""]);
+  };
+  state.sanja.forEach((r,i)=>{
+    const a=areaSanja(r);
+    if(r.a!==""||r.h!=="") push("三斜", i+1, "底辺"+r.a+" × 高さ"+r.h, a);
+  });
+  state.shikaku.forEach((r,i)=>{
+    const a=areaShikaku(r);
+    if(r.a!==""||r.b!=="") push("四角", i+1, "縦"+r.a+" × 横"+r.b, a);
+  });
+  state.daikei.forEach((r,i)=>{
+    const a=areaDaikei(r);
+    if(r.a!==""||r.b!==""||r.h!=="") push("台形", i+1, "(上底"+r.a+"+下底"+r.b+")×高さ"+r.h, a);
+  });
+  state.heron.forEach((r,i)=>{
+    const a=areaHeron(r);
+    if(r.a!==""||r.b!==""||r.c!=="") push("三辺", i+1, "a"+r.a+" b"+r.b+" c"+r.c, (a==="NG")?null:a);
+  });
+  state.zahyo.forEach((r,i)=>{
+    const a=areaZahyo(r);
+    const n=r.pts.filter(p=>p.x!==""&&p.y!=="").length;
+    if(n>0) push("座標", i+1, n+"点", a);
+  });
+  const g = grandTotal();
+  R.push(["総合計","","",g.toFixed(3),tsubo(g)]);
+  return R;
+}
+function buildTSV(){
+  const L=[];
+  if(state.title) L.push(state.title);
+  outRows().forEach(r=>L.push(r.join("\t")));
+  return L.join("\n");
+}
+function csvEsc(v){
+  const s = String(v==null?"":v);
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function buildCSV(){
+  const L=[];
+  if(state.title) L.push(csvEsc(state.title));
+  outRows().forEach(r=>L.push(r.map(csvEsc).join(",")));
+  return "\uFEFF" + L.join("\r\n");
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1800);
+}
+function copyTable(){
+  const text = buildTSV();
+  const done = ()=>toast("コピーしました ✓ Excelにそのまま貼り付けできます");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text, done));
+  }else{
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, done){
+  const ta = document.getElementById("fallback");
+  ta.style.display = "block";
+  ta.value = text;
+  ta.focus(); ta.select();
+  try{
+    if(document.execCommand("copy")){ done(); ta.style.display="none"; return; }
+  }catch(e){}
+  toast("下の枠を長押しして全選択→コピーしてください");
+}
+async function shareCSV(){
+  const d = new Date();
+  const pad = n=>String(n).padStart(2,"0");
+  const stamp = d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+  const base = (state.title||"面積計算").replace(/[\\/:*?"<>|\s]/g,"_").slice(0,30);
+  const fname = "面積_"+base+"_"+stamp+".csv";
+  const blob = new Blob([buildCSV()], {type:"text/csv"});
+  const file = new File([blob], fname, {type:"text/csv"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{
+      await navigator.share({files:[file], title:fname});
+      return;
+    }catch(err){
+      if(err && err.name==="AbortError") return;
+    }
+  }
+  try{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    toast("保存を開始しました(出ない場合はSafariで開いてお試しください)");
+  }catch(e){
+    toast("この画面では送れません。Safariで開いてお試しください");
+  }
+}
+
+// ---------- 初期化 ----------
+document.getElementById("title").value = state.title||"";
+buildPanel();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
